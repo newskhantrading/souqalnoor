@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SouqAlNoor - KSA Online Store</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f9; color: #333; }
+    header { background: #1e293b; color: white; padding: 20px; text-align: center; }
+    .badge { background: #10b981; color: white; padding: 5px 12px; border-radius: 20px; font-size: 13px; display: inline-block; margin-top: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; padding: 20px; max-width: 1100px; margin: auto; }
+    .card { background: white; border-radius: 10px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); text-align: center; }
+    .card img { width: 100%; height: 220px; object-fit: cover; border-radius: 8px; }
+    .price { color: #10b981; font-size: 20px; font-weight: bold; margin: 10px 0; }
+    .btn { background: #25D366; color: white; border: none; padding: 12px; width: 100%; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); justify-content: center; align-items: center; }
+    .modal-box { background: white; padding: 20px; border-radius: 10px; width: 90%; max-width: 400px; }
+    .modal-box input, .modal-box textarea { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>SouqAlNoor 🛍️</h1>
+  <p>Best Deals in Saudi Arabia</p>
+  <span class="badge">🚚 Free Delivery & Cash on Delivery (COD)</span>
+</header>
+
+<div class="grid" id="product-list">Loading products...</div>
+
+<div class="modal" id="orderModal">
+  <div class="modal-box">
+    <h3 id="modalProduct">Order Product</h3>
+    <input type="text" id="custName" placeholder="Full Name (الاسم الكامل)" required>
+    <input type="tel" id="custPhone" placeholder="Saudi Mobile (05XXXXXXXX)" required>
+    <input type="text" id="custCity" placeholder="City (Riyadh, Jeddah, Dammam...)" required>
+    <textarea id="custAddress" placeholder="Full Address / District (العنوان)" rows="3" required></textarea>
+    <button class="btn" onclick="sendWhatsAppOrder()">Confirm COD Order on WhatsApp</button>
+    <button onclick="closeModal()" style="width:100%; margin-top:8px; padding:8px; border:none; background:#ddd; border-radius:5px;">Cancel</button>
+  </div>
+</div>
+
+<script>
+  const SHEET_CSV_URL = "YOUR_GOOGLE_SHEET_CSV_LINK";
+  const WHATSAPP_NUMBER = "9665XXXXXXXX"; // Apna WhatsApp number dalein
+  let selectedProduct = "";
+
+  async function loadProducts() {
+    try {
+      const res = await fetch(SHEET_CSV_URL);
+      const text = await res.text();
+      const rows = text.split("\n").slice(1);
+      const container = document.getElementById("product-list");
+      container.innerHTML = "";
+      rows.forEach(row => {
+        const cols = row.split(",");
+        if (cols.length >= 3 && cols[0].trim() !== "") {
+          const [name, price, img, desc] = cols;
+          container.innerHTML += `
+            <div class="card">
+              <img src="${img.trim()}" alt="${name}">
+              <h3>${name}</h3>
+              <p style="font-size:14px; color:#666;">${desc || ""}</p>
+              <div class="price">${price} SAR</div>
+              <button class="btn" onclick="openModal('${name} - ${price} SAR')">Order Now (COD)</button>
+            </div>`;
+        }
+      });
+    } catch (e) {
+      document.getElementById("product-list").innerHTML = "Please connect Google Sheet CSV link.";
+    }
+  }
+
+  function openModal(item) { selectedProduct = item; document.getElementById("modalProduct").innerText = item; document.getElementById("orderModal").style.display = "flex"; }
+  function closeModal() { document.getElementById("orderModal").style.display = "none"; }
+
+  function sendWhatsAppOrder() {
+    const name = document.getElementById("custName").value;
+    const phone = document.getElementById("custPhone").value;
+    const city = document.getElementById("custCity").value;
+    const addr = document.getElementById("custAddress").value;
+    if(!name || !phone || !city || !addr) { alert("Please fill all details!"); return; }
+    const msg = `*New COD Order - SouqAlNoor*%0A*Product:* ${selectedProduct}%0A*Name:* ${name}%0A*Phone:* ${phone}%0A*City:* ${city}%0A*Address:* ${addr}`;
+    window.open(`https://wa.me{WHATSAPP_NUMBER}?text=${msg}`, "_blank");
+    closeModal();
+  }
+  loadProducts();
+</script>
+</body>
+</html>
